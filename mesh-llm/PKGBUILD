@@ -4,7 +4,7 @@ pkgname=mesh-llm
 pkgver=0.81.0
 pkgrel=1
 pkgdesc="Pool spare GPU capacity to run LLMs at larger scale"
-arch=(x86_64 aarch64)
+arch=(x86_64)
 url="https://github.com/Mesh-LLM/mesh-llm"
 license=('Apache-2.0 OR MIT')
 # The Skippy release this mesh-llm release pins (scripts/skippy-pin.sh). Its
@@ -19,7 +19,6 @@ optdepends=(
 )
 makedepends=(
   cargo
-  cmake
   gcc-libs
   git
   nodejs
@@ -33,13 +32,13 @@ conflicts=(mesh-llm-cuda mesh-llm-rocm mesh-llm-vulkan)
 # needs more than 16 GB of RAM to link mesh-llm.
 # no-link: upstream builds without debuginfo, so its builds don't hit this.
 options=(!lto !debug)
+install=mesh-llm.install
 source=("$pkgname-$pkgver.tar.gz::https://github.com/Mesh-LLM/mesh-llm/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('9e6e0b1760b7f205ade59a0010a33c8a9ae3d9b5cebb2d017e52c3ca0856acac')
 
 _cargo_env() {
   export RUSTUP_TOOLCHAIN=stable
   export CARGO_TARGET_DIR=target
-  export AWS_LC_SYS_CMAKE_BUILDER=1
   export PROTOC=/usr/bin/protoc
   # Upstream's cargo config builds through sccache and its own linker drivers;
   # these override it with plain rustc and cc.
