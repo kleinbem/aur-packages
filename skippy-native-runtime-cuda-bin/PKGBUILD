@@ -1,0 +1,50 @@
+# Maintainer: Martin Kleinberger <martin dot kleinberger at gmail dot com>
+
+pkgname=skippy-native-runtime-cuda-bin
+pkgver=0.80.13
+pkgrel=1
+pkgdesc="Patched llama.cpp libraries that Skippy and MeshLLM load, CUDA backend (prebuilt)"
+arch=(x86_64)
+url="https://github.com/Mesh-LLM/skippy"
+# The CUDA 13 build, matching Arch's cuda; the bundle carries cudart and
+# cuBLAS under NVIDIA's license, so only the driver comes from the system.
+license=('MIT AND (Apache-2.0 OR MIT) AND LicenseRef-NVIDIA-CUDA')
+depends=(glibc libgcc libgomp libstdc++ nvidia-utils)
+makedepends=(jq)
+provides=("skippy-native-runtime-cuda=$pkgver")
+# Skippy and MeshLLM load only runtimes of the Skippy release they were built with.
+conflicts=(skippy-native-runtime-cuda "skippy-native-runtime<$pkgver" "skippy-native-runtime>$pkgver")
+# Upstream's release bytes as published: manifest.json checksums every library.
+options=(!strip !debug)
+install=skippy-native-runtime.install
+_backend=cuda
+source_x86_64=("https://github.com/Mesh-LLM/skippy/releases/download/v$pkgver/skippy-v$pkgver-linux-$CARCH-cuda13.tar.gz")
+sha256sums_x86_64=('b5e92765ddde846fa56b7519baa4aded52a91ef3032e61d2439c212e3617a6ab')
+
+# The archive holds one runtime directory; its manifest names the runtime.
+_runtime_dir() {
+  local dirs=("$srcdir"/native-runtimes/*/)
+  (( ${#dirs[@]} == 1 )) || { echo "expected one runtime in the archive: ${dirs[*]}" >&2; return 1; }
+  echo "${dirs[0]%/}"
+}
+
+prepare() {
+  local dir
+  dir=$(_runtime_dir)
+  jq -e --arg ver "$pkgver" --arg kind "$_backend" \
+    '.runtime.release_version == $ver and (.runtime.backend.kind | startswith($kind))' \
+    "$dir/manifest.json" >/dev/null || {
+    echo "${dir##*/} is not a $_backend runtime of Skippy $pkgver" >&2
+    return 1
+  }
+}
+
+package() {
+  local dir id
+  dir=$(_runtime_dir)
+  id=$(jq -r .runtime.id "$dir/manifest.json")
+  # Both skippy and mesh-llm search /usr/lib/skippy/native-runtimes.
+  install -d "$pkgdir/usr/lib/skippy/native-runtimes"
+  cp -a "$dir" "$pkgdir/usr/lib/skippy/native-runtimes/$id"
+  install -Dm644 LICENSE "$dir"/licenses/* -t "$pkgdir/usr/share/licenses/$pkgname"
+}

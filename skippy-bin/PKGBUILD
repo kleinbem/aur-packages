@@ -1,0 +1,27 @@
+# Maintainer: Martin Kleinberger <martin dot kleinberger at gmail dot com>
+
+pkgname=skippy-bin
+pkgver=0.80.13
+pkgrel=1
+pkgdesc="Single-model LLM server with OpenAI and Anthropic APIs, from MeshLLM (prebuilt)"
+arch=(x86_64)
+url="https://github.com/Mesh-LLM/skippy"
+license=('Apache-2.0 OR MIT')
+depends=(glibc libgcc "skippy-native-runtime=$pkgver")
+optdepends=(
+  'skippy-native-runtime-vulkan: Vulkan GPU inference'
+  'skippy-native-runtime-cuda: NVIDIA CUDA GPU inference'
+  'skippy-native-runtime-rocm: AMD ROCm GPU inference'
+)
+provides=("skippy=$pkgver")
+conflicts=(skippy)
+options=(!strip !debug)
+# The CPU archive carries the skippy CLI (and the CPU runtime,
+# packaged by skippy-native-runtime-bin).
+source_x86_64=("https://github.com/Mesh-LLM/skippy/releases/download/v$pkgver/skippy-v$pkgver-linux-$CARCH-cpu.tar.gz")
+sha256sums_x86_64=('937b44f23da866fd15daa75e668e2fbc8c02cb8de704638d51bd37d48e22074f')
+
+package() {
+  install -Dm755 skippy -t "$pkgdir/usr/bin"
+  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
+}

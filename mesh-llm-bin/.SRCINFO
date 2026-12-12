@@ -1,0 +1,27 @@
+pkgbase = mesh-llm-bin
+	pkgdesc = Pool spare GPU capacity to run LLMs at larger scale (prebuilt)
+	pkgver = 0.81.0
+	pkgrel = 1
+	url = https://github.com/Mesh-LLM/mesh-llm
+	install = mesh-llm.install
+	arch = x86_64
+	license = Apache-2.0 OR MIT
+	depends = glibc
+	depends = libgcc
+	depends = skippy-native-runtime=0.80.13
+	optdepends = skippy-native-runtime-vulkan: Vulkan GPU inference
+	optdepends = skippy-native-runtime-cuda: NVIDIA CUDA GPU inference
+	optdepends = skippy-native-runtime-rocm: AMD ROCm GPU inference
+	provides = mesh-llm=0.81.0
+	conflicts = mesh-llm
+	conflicts = mesh-llm-cuda
+	conflicts = mesh-llm-rocm
+	conflicts = mesh-llm-vulkan
+	options = !strip
+	options = !debug
+	source = LICENSE-0.81.0::https://raw.githubusercontent.com/Mesh-LLM/mesh-llm/v0.81.0/LICENSE
+	sha256sums = 44459b86c2e96fdbfd8a6b5c33d30d4b04b5293fcb2ec96fe4dcc4e0f90b8962
+	source_x86_64 = https://github.com/Mesh-LLM/mesh-llm/releases/download/v0.81.0/mesh-llm-v0.81.0-x86_64-unknown-linux-gnu.tar.gz
+	sha256sums_x86_64 = f6fab93db43efab0c9cead1928cfd6c0c97af47b57764cfe0fa872112c525eb2
+
+pkgname = mesh-llm-bin

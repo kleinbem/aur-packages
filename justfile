@@ -11,9 +11,17 @@ build pkg:
     #!/usr/bin/env bash
     set -euo pipefail
     test -f {{pkg}}/PKGBUILD
-    for dep in $(scripts/local-deps.sh {{pkg}}); do
+    deps=$(scripts/local-deps.sh {{pkg}})
+    for dep in $deps; do
         ver=$(sed -nE 's/^\s*pkgver = //p' "$dep/.SRCINFO")-$(sed -nE 's/^\s*pkgrel = //p' "$dep/.SRCINFO")
-        compgen -G "out/$dep/*-$ver-*.pkg.tar.*" >/dev/null || just build "$dep"
+        # Every package of the pkgbase, so a half-copied out/ still rebuilds.
+        for name in $(sed -nE 's/^pkgname = //p' "$dep/.SRCINFO"); do
+            built=(out/"$dep/$name-$ver"-*.pkg.tar.*)
+            if [[ ! -e ${built[0]} ]]; then
+                just build "$dep"
+                break
+            fi
+        done
     done
     mkdir -p out/{{pkg}}
     rm -f out/{{pkg}}/*.pkg.tar.*
@@ -21,6 +29,7 @@ build pkg:
         -v "$PWD/{{pkg}}":/src:ro,Z \
         -v "$PWD/out/{{pkg}}":/out:Z \
         -v "$PWD/out":/deps:ro,z \
+        -e LOCAL_DEPS="$(echo $deps)" \
         -v "$PWD/scripts":/scripts:ro,Z \
         -v aur-packages-cache:/cache \
         {{image}} bash /scripts/build.sh

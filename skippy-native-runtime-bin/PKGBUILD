@@ -1,0 +1,37 @@
+# Maintainer: Martin Kleinberger <martin dot kleinberger at gmail dot com>
+
+pkgname=skippy-native-runtime-bin
+pkgver=0.80.13
+pkgrel=1
+pkgdesc="Patched llama.cpp libraries that Skippy and MeshLLM load, CPU backend (prebuilt)"
+arch=(x86_64)
+url="https://github.com/Mesh-LLM/skippy"
+license=('MIT AND (Apache-2.0 OR MIT)')
+depends=(glibc libgcc libgomp libstdc++)
+makedepends=(jq)
+provides=("skippy-native-runtime=$pkgver")
+conflicts=(skippy-native-runtime)
+# Upstream's release bytes as published: manifest.json checksums every library.
+options=(!strip !debug)
+install=skippy-native-runtime.install
+source_x86_64=("https://github.com/Mesh-LLM/skippy/releases/download/v$pkgver/skippy-v$pkgver-linux-$CARCH-cpu.tar.gz")
+sha256sums_x86_64=('937b44f23da866fd15daa75e668e2fbc8c02cb8de704638d51bd37d48e22074f')
+
+_runtime=skippy-native-runtime-linux-$CARCH-cpu
+
+prepare() {
+  local manifest=native-runtimes/linux-$CARCH-cpu/manifest.json
+  jq -e --arg id "$_runtime" --arg ver "$pkgver" \
+    '.runtime.id == $id and .runtime.release_version == $ver' "$manifest" >/dev/null || {
+    echo "$manifest is not $_runtime $pkgver" >&2
+    return 1
+  }
+}
+
+package() {
+  # Both skippy and mesh-llm search /usr/lib/skippy/native-runtimes.
+  install -d "$pkgdir/usr/lib/skippy/native-runtimes"
+  cp -a native-runtimes/linux-$CARCH-cpu "$pkgdir/usr/lib/skippy/native-runtimes/$_runtime"
+  install -Dm644 LICENSE native-runtimes/linux-$CARCH-cpu/licenses/* \
+    -t "$pkgdir/usr/share/licenses/$pkgname"
+}

@@ -1,0 +1,17 @@
+# mesh-llm's own install and update paths would put a second copy beside
+# pacman's, and it has no system-wide config a package could set.
+# upstream: Mesh-LLM/mesh-llm#3368 (package defaults; ship
+# /usr/share/mesh-llm/defaults.toml instead of this note once released)
+_note() {
+  cat <<'EOF'
+==> The native runtimes come from the skippy-native-runtime* packages, so finish
+    the setup without downloading one:
+      mesh-llm setup --skip-runtime            (add --service for the background service)
+==> Update mesh-llm with pacman, not 'mesh-llm update' or the install script.
+    MESH_LLM_NO_UPDATE_CHECK=1 silences mesh-llm's new-version notice.
+EOF
+}
+
+post_install() {
+  _note
+}

@@ -1,0 +1,24 @@
+pkgbase = skippy-native-runtime-cuda-bin
+	pkgdesc = Patched llama.cpp libraries that Skippy and MeshLLM load, CUDA backend (prebuilt)
+	pkgver = 0.80.13
+	pkgrel = 1
+	url = https://github.com/Mesh-LLM/skippy
+	install = skippy-native-runtime.install
+	arch = x86_64
+	license = MIT AND (Apache-2.0 OR MIT) AND LicenseRef-NVIDIA-CUDA
+	makedepends = jq
+	depends = glibc
+	depends = libgcc
+	depends = libgomp
+	depends = libstdc++
+	depends = nvidia-utils
+	provides = skippy-native-runtime-cuda=0.80.13
+	conflicts = skippy-native-runtime-cuda
+	conflicts = skippy-native-runtime<0.80.13
+	conflicts = skippy-native-runtime>0.80.13
+	options = !strip
+	options = !debug
+	source_x86_64 = https://github.com/Mesh-LLM/skippy/releases/download/v0.80.13/skippy-v0.80.13-linux-x86_64-cuda13.tar.gz
+	sha256sums_x86_64 = b5e92765ddde846fa56b7519baa4aded52a91ef3032e61d2439c212e3617a6ab
+
+pkgname = skippy-native-runtime-cuda-bin

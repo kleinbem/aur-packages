@@ -11,15 +11,20 @@ pacman -Syu --noconfirm --needed git namcap >/dev/null
 useradd -m builder
 echo 'builder ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/builder
 
-# Packages of this repo that the PKGBUILD depends on (just build put them in
-# /deps): the AUR has them, the Arch repos that makepkg --syncdeps uses don't.
+# Packages of this repo that the PKGBUILD depends on, from the directories in
+# LOCAL_DEPS (just build built them into /deps): the AUR has them, the Arch
+# repos that makepkg --syncdeps uses don't. A package counts when its name or
+# one of its provides is wanted.
 wanted=$(sed -nE 's/^\s*(check|make)?depends(_[a-z0-9_]+)? = ([^<>=: ]+).*/\3/p' /src/.SRCINFO | sort -u)
 local_deps=()
-for f in /deps/*/*.pkg.tar.*; do
-    [[ -f $f ]] || continue
-    if grep -qxF "$(pacman -Qqp "$f")" <<<"$wanted"; then
-        local_deps+=("$f")
-    fi
+for dir in ${LOCAL_DEPS:-}; do
+    for f in /deps/"$dir"/*.pkg.tar.*; do
+        [[ -f $f ]] || continue
+        names=$(pacman -Qip "$f" | sed -nE 's/^(Name|Provides) *: //p' | tr ' ' '\n' | sed -E 's/[<>=].*//')
+        if grep -qxF -f <(echo "$wanted") <<<"$names"; then
+            local_deps+=("$f")
+        fi
+    done
 done
 if (( ${#local_deps[@]} )); then
     echo "==> local dependencies: ${local_deps[*]##*/}"
