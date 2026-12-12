@@ -4,7 +4,6 @@ pkgbase = skippy
 	pkgrel = 1
 	url = https://github.com/Mesh-LLM/skippy
 	arch = x86_64
-	arch = aarch64
 	license = Apache-2.0 OR MIT
 	checkdepends = jq
 	makedepends = cargo

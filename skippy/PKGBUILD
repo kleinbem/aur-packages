@@ -9,7 +9,7 @@ pkgname=(
 pkgver=0.80.13
 pkgrel=1
 pkgdesc="Single-model LLM server with OpenAI and Anthropic APIs, from MeshLLM"
-arch=(x86_64 aarch64)
+arch=(x86_64)
 url="https://github.com/Mesh-LLM/skippy"
 license=('Apache-2.0 OR MIT')
 makedepends=(
@@ -53,7 +53,6 @@ _backends=(cpu vulkan)
 _cargo_env() {
   export RUSTUP_TOOLCHAIN=stable
   export CARGO_TARGET_DIR=target
-  export AWS_LC_SYS_CMAKE_BUILDER=1
   export PROTOC=/usr/bin/protoc
   # Upstream's cargo config links through its own linker drivers.
   # no-link: upstream keeps them in its config on purpose.
