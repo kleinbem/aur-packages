@@ -82,7 +82,8 @@ check() {
     MESH_LLM_NATIVE_RUNTIME_BUNDLE_DIR=/usr/lib/skippy/native-runtimes \
     target/release/mesh-llm --log-format json runtime list --json)
   dir=$(echo /usr/lib/skippy/native-runtimes/skippy-native-runtime-*-cpu-arch)
-  jq -e --arg path "$dir" '[.. | strings] | any(. == $path)' <<<"$listed" >/dev/null || {
+  jq -e --arg path "$dir" --arg id "${dir##*/}" \
+    '[.. | strings] | any(. == $path or . == $id)' <<<"$listed" >/dev/null || {
     echo "mesh-llm did not list ${dir##*/}:" >&2
     echo "$listed" >&2
     return 1

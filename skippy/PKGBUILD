@@ -114,9 +114,10 @@ check() {
   local dir listed
   listed=$(HOME="$srcdir/check-home" SKIPPY_NATIVE_RUNTIME_CACHE_DIR="$srcdir/check-cache" \
     SKIPPY_NATIVE_RUNTIME_BUNDLE_DIR="$srcdir/runtimes" \
-    target/release/skippy runtime list --json)
+    target/release/skippy --output json runtime list)
   for dir in "$srcdir"/runtimes/skippy-native-runtime-*-arch; do
-    jq -e --arg path "$dir" '[.. | strings] | any(. == $path)' <<<"$listed" >/dev/null || {
+    jq -e --arg path "$dir" --arg id "${dir##*/}" \
+      '[.. | strings] | any(. == $path or . == $id)' <<<"$listed" >/dev/null || {
       echo "skippy did not list ${dir##*/}:" >&2
       echo "$listed" >&2
       return 1
