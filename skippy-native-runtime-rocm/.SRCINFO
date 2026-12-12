@@ -1,12 +1,11 @@
 pkgbase = skippy-native-runtime-rocm
 	pkgdesc = Patched llama.cpp libraries that Skippy and MeshLLM load, ROCm backend
-	pkgver = 0.80.0
+	pkgver = 0.80.13
 	pkgrel = 1
-	url = https://github.com/Mesh-LLM/mesh-llm
+	url = https://github.com/Mesh-LLM/skippy
 	install = skippy-native-runtime.install
 	arch = x86_64
 	license = MIT AND (Apache-2.0 OR MIT)
-	makedepends = cargo
 	makedepends = cmake
 	makedepends = git
 	makedepends = ninja
@@ -19,18 +18,16 @@ pkgbase = skippy-native-runtime-rocm
 	depends = libgcc
 	depends = libgomp
 	depends = libstdc++
-	conflicts = mesh-llm<0.80.0
-	conflicts = mesh-llm>0.80.0
-	conflicts = skippy<0.80.0
-	conflicts = skippy>0.80.0
+	conflicts = skippy-native-runtime<0.80.13
+	conflicts = skippy-native-runtime>0.80.13
 	options = !lto
 	options = !strip
 	options = !debug
-	source = mesh-llm-0.80.0.tar.gz::https://github.com/Mesh-LLM/mesh-llm/archive/refs/tags/v0.80.0.tar.gz
-	source = llama.cpp::git+https://github.com/ggml-org/llama.cpp.git#tag=b12340
+	source = skippy-0.80.13.tar.gz::https://github.com/Mesh-LLM/skippy/archive/refs/tags/v0.80.13.tar.gz
+	source = llama.cpp::git+https://github.com/ggml-org/llama.cpp.git#tag=b12843
 	source = whisper.cpp::git+https://github.com/ggml-org/whisper.cpp.git#commit=231638a0717b7822784297e5980965ffcec05810
-	sha256sums = 92a574c2f6b02ffd7bfe8c7592b4cba95998d9dff74414604d15a725cf017c0a
-	sha256sums = ef11e9080528bfad88e0de1f6c821edff988296e60aa8a580a7c0cacb9758565
+	sha256sums = 3b763138b195e84e6862ddbb6abd962f3360c8eb46ebac7f1687f417df06923c
+	sha256sums = 44f3a1924c770c76d47af73e1db7ced790c540869614e1d149e1572bad9bc668
 	sha256sums = 54a11fee8f24cce21f11abdbc0695776736189beb15ba4e21a35dac97e3bf442
 
 pkgname = skippy-native-runtime-rocm
