@@ -7,7 +7,9 @@ pkgdesc="Patched llama.cpp libraries that Skippy and MeshLLM load, ROCm backend 
 arch=(x86_64)
 url="https://github.com/Mesh-LLM/skippy"
 license=('MIT AND (Apache-2.0 OR MIT)')
-depends=(glibc hip-runtime-amd hipblas libgcc libgomp libstdc++)
+# The bundle links Arch's ROCm (libamdhip64.so.7, libhipblas.so.3,
+# librocblas.so.5); its CPU part doesn't use OpenMP.
+depends=(glibc hip-runtime-amd hipblas libgcc libstdc++ rocblas)
 makedepends=(jq)
 provides=("skippy-native-runtime-rocm=$pkgver")
 # Skippy and MeshLLM load only runtimes of the Skippy release they were built with.

@@ -11,8 +11,8 @@ pkgbase = skippy-native-runtime-rocm-bin
 	depends = hip-runtime-amd
 	depends = hipblas
 	depends = libgcc
-	depends = libgomp
 	depends = libstdc++
+	depends = rocblas
 	provides = skippy-native-runtime-rocm=0.80.13
 	conflicts = skippy-native-runtime-rocm
 	conflicts = skippy-native-runtime<0.80.13

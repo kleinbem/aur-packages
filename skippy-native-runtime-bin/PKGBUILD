@@ -31,7 +31,7 @@ prepare() {
 package() {
   # Both skippy and mesh-llm search /usr/lib/skippy/native-runtimes.
   install -d "$pkgdir/usr/lib/skippy/native-runtimes"
-  cp -a native-runtimes/linux-$CARCH-cpu "$pkgdir/usr/lib/skippy/native-runtimes/$_runtime"
-  install -Dm644 LICENSE native-runtimes/linux-$CARCH-cpu/licenses/* \
+  cp -a "native-runtimes/linux-$CARCH-cpu" "$pkgdir/usr/lib/skippy/native-runtimes/$_runtime"
+  install -Dm644 LICENSE "native-runtimes/linux-$CARCH-cpu"/licenses/* \
     -t "$pkgdir/usr/share/licenses/$pkgname"
 }
