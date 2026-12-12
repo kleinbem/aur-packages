@@ -14,7 +14,8 @@ just build <pkg>    # clean build in a throwaway archlinux:base-devel container,
 just srcinfo <pkg>  # regenerate .SRCINFO after editing a PKGBUILD
 ```
 
-Packages land in `out/<pkg>/`. On GitHub, `.github/workflows/build.yml` runs the same build for every
+Packages land in `out/<pkg>/`. When `<pkg>` depends on a package from another directory here (`mesh-llm` on
+`skippy`'s runtime), `just build` builds that one first and installs it in the container. On GitHub, `.github/workflows/build.yml` runs the same build for every
 package directory a push or PR changes (or `gh workflow run build -f pkg=<pkg>`), checks that
 `.SRCINFO` is current and uploads the packages as an artifact. Each build starts from a fresh container, so a missing
 `makedepends` fails here instead of on a user's machine.

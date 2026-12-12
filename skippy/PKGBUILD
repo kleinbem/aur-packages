@@ -1,0 +1,169 @@
+# Maintainer: Martin Kleinberger <martin dot kleinberger at gmail dot com>
+
+pkgbase=skippy
+pkgname=(
+  skippy
+  skippy-native-runtime
+  skippy-native-runtime-vulkan
+)
+pkgver=0.80.13
+pkgrel=1
+pkgdesc="Single-model LLM server with OpenAI and Anthropic APIs, from MeshLLM"
+arch=(x86_64 aarch64)
+url="https://github.com/Mesh-LLM/skippy"
+license=('Apache-2.0 OR MIT')
+makedepends=(
+  cargo
+  cmake
+  gcc-libs
+  git
+  ninja
+  patchelf
+  protobuf
+  python
+  # Vulkan runtime
+  shaderc
+  spirv-headers
+  vulkan-headers
+  vulkan-icd-loader
+)
+checkdepends=(jq)
+# !debug: the release profile (thin LTO, one codegen unit) plus debuginfo
+# needs more than 16 GB of RAM to link.
+# no-link: upstream builds without debuginfo, so its builds don't hit this.
+options=(!lto !debug)
+# Skippy needs llama.cpp at the release it pins (llama_cpp/upstream.txt) plus
+# its patch queue, applied with git, so the runtimes are built here rather than
+# from a generic llama.cpp package (nixpkgs' skippy-native-runtime does the same).
+_llamacpp=b12843
+# Speech recognition builds whisper.cpp at the commit Skippy pins.
+_whisper=231638a0717b7822784297e5980965ffcec05810
+source=(
+  "$pkgbase-$pkgver.tar.gz::https://github.com/Mesh-LLM/skippy/archive/refs/tags/v$pkgver.tar.gz"
+  "llama.cpp::git+https://github.com/ggml-org/llama.cpp.git#tag=$_llamacpp"
+  "whisper.cpp::git+https://github.com/ggml-org/whisper.cpp.git#commit=$_whisper"
+)
+sha256sums=('3b763138b195e84e6862ddbb6abd962f3360c8eb46ebac7f1687f417df06923c'
+            '44f3a1924c770c76d47af73e1db7ced790c540869614e1d149e1572bad9bc668'
+            '54a11fee8f24cce21f11abdbc0695776736189beb15ba4e21a35dac97e3bf442')
+
+# Runtime backends built from this pkgbase; CUDA and ROCm have their own.
+_backends=(cpu vulkan)
+
+_cargo_env() {
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  export AWS_LC_SYS_CMAKE_BUILDER=1
+  export PROTOC=/usr/bin/protoc
+  # Upstream's cargo config links through its own linker drivers.
+  # no-link: upstream keeps them in its config on purpose.
+  local triple
+  triple=$(rustc --print host-tuple)
+  triple=${triple//-/_}
+  export "CARGO_TARGET_${triple^^}_LINKER=cc"
+}
+
+prepare() {
+  cd "$pkgbase-$pkgver"
+  [[ $(< llama_cpp/upstream.txt) == "$(git -C "$srcdir/llama.cpp" rev-parse HEAD)" ]] || {
+    echo "llama.cpp $_llamacpp is not the commit in llama_cpp/upstream.txt" >&2
+    return 1
+  }
+  [[ $(< llama_cpp/whisper-upstream.txt) == "$_whisper" ]] || {
+    echo "whisper.cpp $_whisper is not the commit in llama_cpp/whisper-upstream.txt" >&2
+    return 1
+  }
+  _cargo_env
+  cargo fetch --locked --target "$(rustc --print host-tuple)"
+}
+
+build() {
+  cd "$pkgbase-$pkgver"
+  _cargo_env
+
+  # Native runtimes: upstream's script applies the patch queue to the pinned
+  # llama.cpp, builds it with the pinned whisper.cpp (both from the local
+  # clones, no network) and stages the unpacked bundle.
+  export LLAMA_UPSTREAM_URL="$srcdir/llama.cpp"
+  export LLAMA_WORKDIR="$srcdir/llama-work"
+  export WHISPER_UPSTREAM_URL="$srcdir/whisper.cpp"
+  export WHISPER_WORKDIR="$srcdir/whisper-work"
+  export SKIPPY_NATIVE_RUNTIME_RANK=1000 # prefer the packaged runtime over downloads
+  export SKIPPY_NATIVE_RUNTIME_ARCHIVE=0
+  # ggml turns off every x86 SIMD default (AVX, AVX2, FMA, ...) when
+  # SOURCE_DATE_EPOCH is set, which makepkg does; without it the libraries
+  # match upstream's release builds, which need AVX2 (Mesh-LLM/mesh-llm#2691).
+  # no-link: ggml does this on purpose for reproducible builds.
+  local backend
+  for backend in "${_backends[@]}"; do
+    env -u SOURCE_DATE_EPOCH \
+      bash scripts/package-native-runtime.sh --build --backend "$backend" \
+      --no-model-package-tool --out "$srcdir/runtimes" \
+      --id-suffix arch # tells these bundles from upstream's in `skippy runtime list`
+  done
+
+  cargo build --frozen --release --package skippy-cli --bin skippy --features dynamic-native-runtime
+}
+
+check() {
+  cd "$pkgbase-$pkgver"
+  _cargo_env
+  cargo test --frozen --package skippy-cli --features dynamic-native-runtime
+  target/release/skippy --version | grep -F "$pkgver"
+  # skippy lists every runtime built here; no GPU needed.
+  local dir listed
+  listed=$(HOME="$srcdir/check-home" SKIPPY_NATIVE_RUNTIME_CACHE_DIR="$srcdir/check-cache" \
+    SKIPPY_NATIVE_RUNTIME_BUNDLE_DIR="$srcdir/runtimes" \
+    target/release/skippy runtime list --json)
+  for dir in "$srcdir"/runtimes/skippy-native-runtime-*-arch; do
+    jq -e --arg path "$dir" '[.. | strings] | any(. == $path)' <<<"$listed" >/dev/null || {
+      echo "skippy did not list ${dir##*/}:" >&2
+      echo "$listed" >&2
+      return 1
+    }
+  done
+}
+
+_install_runtime() {
+  local backend=$1 dir
+  dir=$(echo "$srcdir"/runtimes/skippy-native-runtime-*-"$backend"-arch)
+  [[ -f $dir/manifest.json ]] || { echo "no $backend runtime in $srcdir/runtimes" >&2; return 1; }
+  # Both skippy and mesh-llm search /usr/lib/skippy/native-runtimes.
+  install -d "$pkgdir/usr/lib/skippy/native-runtimes"
+  cp -a "$dir" "$pkgdir/usr/lib/skippy/native-runtimes/"
+  install -Dm644 "$srcdir/$pkgbase-$pkgver/LICENSE" -t "$pkgdir/usr/share/licenses/$pkgname"
+  install -Dm644 "$srcdir/llama.cpp/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE-llama.cpp"
+}
+
+package_skippy() {
+  depends=(glibc libgcc "skippy-native-runtime=$pkgver")
+  optdepends=(
+    'skippy-native-runtime-vulkan: Vulkan GPU inference'
+    'skippy-native-runtime-cuda: NVIDIA CUDA GPU inference'
+    'skippy-native-runtime-rocm: AMD ROCm GPU inference'
+  )
+  cd "$pkgbase-$pkgver"
+  install -Dm755 target/release/skippy -t "$pkgdir/usr/bin"
+  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
+}
+
+package_skippy-native-runtime() {
+  pkgdesc="Patched llama.cpp libraries that Skippy and MeshLLM load, CPU backend"
+  license=('MIT AND (Apache-2.0 OR MIT)')
+  depends=(glibc libgcc libgomp libstdc++)
+  # The bundle's manifest.json checksums every library; stripping would break it.
+  options=(!strip)
+  install=skippy-native-runtime.install
+  _install_runtime cpu
+}
+
+package_skippy-native-runtime-vulkan() {
+  pkgdesc="Patched llama.cpp libraries that Skippy and MeshLLM load, Vulkan backend"
+  license=('MIT AND (Apache-2.0 OR MIT)')
+  depends=(glibc libgcc libgomp libstdc++ vulkan-icd-loader)
+  # Skippy and MeshLLM load only runtimes of the Skippy release they were built with.
+  conflicts=("skippy-native-runtime<$pkgver" "skippy-native-runtime>$pkgver")
+  options=(!strip)
+  install=skippy-native-runtime.install
+  _install_runtime vulkan
+}
