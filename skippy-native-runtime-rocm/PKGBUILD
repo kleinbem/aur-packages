@@ -53,8 +53,8 @@ build() {
   export LLAMA_STAGE_AMDGPU_TARGETS="$_amdgpu_targets"
   export LLAMA_UPSTREAM_URL="$srcdir/llama.cpp"
   export LLAMA_WORKDIR="$srcdir/llama-work"
-  export WHISPER_UPSTREAM_URL="$srcdir/whisper.cpp"
-  export WHISPER_WORKDIR="$srcdir/whisper-work"
+  # Skippy takes a supplied whisper.cpp checkout as is (clean, at the pin).
+  export WHISPER_WORKDIR="$srcdir/whisper.cpp"
   export SKIPPY_NATIVE_RUNTIME_RANK=1000 # prefer the packaged runtime over downloads
   export SKIPPY_NATIVE_RUNTIME_ARCHIVE=0
   # ggml turns off every x86 SIMD default when SOURCE_DATE_EPOCH is set, which
