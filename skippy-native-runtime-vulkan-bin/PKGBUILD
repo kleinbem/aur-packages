@@ -2,12 +2,14 @@
 
 pkgname=skippy-native-runtime-vulkan-bin
 pkgver=0.80.13
-pkgrel=1
+pkgrel=2
 pkgdesc="Patched llama.cpp libraries that Skippy and MeshLLM load, Vulkan backend (prebuilt)"
 arch=(x86_64)
 url="https://github.com/Mesh-LLM/skippy"
 license=('MIT AND (Apache-2.0 OR MIT)')
-depends=(glibc libgcc libgomp libstdc++ vulkan-icd-loader)
+# Skippy offers the Vulkan runtime only when `vulkaninfo --summary` runs;
+# without it an installed Vulkan runtime is skipped for the CPU one.
+depends=(glibc libgcc libgomp libstdc++ vulkan-icd-loader vulkan-tools)
 makedepends=(jq)
 provides=("skippy-native-runtime-vulkan=$pkgver")
 # Skippy and MeshLLM load only runtimes of the Skippy release they were built with.
