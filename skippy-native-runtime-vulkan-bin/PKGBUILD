@@ -40,7 +40,11 @@ prepare() {
 package() {
   local dir id
   dir=$(_runtime_dir)
-  id=$(jq -r .runtime.id "$dir/manifest.json")
+  # The id names the install directory: refuse a missing or path-like one.
+  id=$(jq -er '.runtime.id | select(type == "string" and test("^[A-Za-z0-9._-]+$"))' "$dir/manifest.json") || {
+    echo "${dir##*/} has no usable runtime id" >&2
+    return 1
+  }
   # Both skippy and mesh-llm search /usr/lib/skippy/native-runtimes.
   install -d "$pkgdir/usr/lib/skippy/native-runtimes"
   cp -a "$dir" "$pkgdir/usr/lib/skippy/native-runtimes/$id"

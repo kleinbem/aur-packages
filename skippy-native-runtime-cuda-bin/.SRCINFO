@@ -11,7 +11,7 @@ pkgbase = skippy-native-runtime-cuda-bin
 	depends = libgcc
 	depends = libgomp
 	depends = libstdc++
-	depends = nvidia-utils
+	depends = nvidia-utils>=580
 	provides = skippy-native-runtime-cuda=0.80.13
 	conflicts = skippy-native-runtime-cuda
 	conflicts = skippy-native-runtime<0.80.13

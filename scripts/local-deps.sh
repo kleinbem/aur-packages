@@ -6,6 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 pkg=${1:?usage: local-deps.sh <pkg>}
+pkg=${pkg%/} # tab completion adds a slash
 
 is_bin() { [[ $1 == *-bin ]]; }
 wanted=$(sed -nE 's/^\s*(check|make)?depends(_[a-z0-9_]+)? = ([^<>=: ]+).*/\3/p' "$pkg/.SRCINFO" | sort -u)

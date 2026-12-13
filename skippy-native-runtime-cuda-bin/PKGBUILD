@@ -9,7 +9,8 @@ url="https://github.com/Mesh-LLM/skippy"
 # The CUDA 13 build, matching Arch's cuda; the bundle carries cudart and
 # cuBLAS under NVIDIA's license, so only the driver comes from the system.
 license=('MIT AND (Apache-2.0 OR MIT) AND LicenseRef-NVIDIA-CUDA')
-depends=(glibc libgcc libgomp libstdc++ nvidia-utils)
+# CUDA 13 needs driver 580 or newer.
+depends=(glibc libgcc libgomp libstdc++ 'nvidia-utils>=580')
 makedepends=(jq)
 provides=("skippy-native-runtime-cuda=$pkgver")
 # Skippy and MeshLLM load only runtimes of the Skippy release they were built with.
@@ -42,7 +43,11 @@ prepare() {
 package() {
   local dir id
   dir=$(_runtime_dir)
-  id=$(jq -r .runtime.id "$dir/manifest.json")
+  # The id names the install directory: refuse a missing or path-like one.
+  id=$(jq -er '.runtime.id | select(type == "string" and test("^[A-Za-z0-9._-]+$"))' "$dir/manifest.json") || {
+    echo "${dir##*/} has no usable runtime id" >&2
+    return 1
+  }
   # Both skippy and mesh-llm search /usr/lib/skippy/native-runtimes.
   install -d "$pkgdir/usr/lib/skippy/native-runtimes"
   cp -a "$dir" "$pkgdir/usr/lib/skippy/native-runtimes/$id"
