@@ -1,0 +1,25 @@
+pkgbase = skippy-native-runtime-rocm-bin
+	pkgdesc = Patched llama.cpp libraries that Skippy and MeshLLM load, ROCm backend (prebuilt)
+	pkgver = 0.80.13
+	pkgrel = 1
+	url = https://github.com/Mesh-LLM/skippy
+	install = skippy-native-runtime.install
+	arch = x86_64
+	license = MIT AND (Apache-2.0 OR MIT)
+	makedepends = jq
+	depends = glibc
+	depends = hip-runtime-amd
+	depends = hipblas
+	depends = libgcc
+	depends = libstdc++
+	depends = rocblas
+	provides = skippy-native-runtime-rocm=0.80.13
+	conflicts = skippy-native-runtime-rocm
+	conflicts = skippy-native-runtime<0.80.13
+	conflicts = skippy-native-runtime>0.80.13
+	options = !strip
+	options = !debug
+	source_x86_64 = https://github.com/Mesh-LLM/skippy/releases/download/v0.80.13/skippy-v0.80.13-linux-x86_64-rocm.tar.gz
+	sha256sums_x86_64 = 638914782897090ef1b901ea1067a0564b37ef34b460c34014a4a20834b9269c
+
+pkgname = skippy-native-runtime-rocm-bin

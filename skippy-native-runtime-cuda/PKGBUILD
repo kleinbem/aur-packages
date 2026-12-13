@@ -11,7 +11,8 @@ url="https://github.com/Mesh-LLM/skippy"
 license=('MIT AND (Apache-2.0 OR MIT) AND LicenseRef-NVIDIA-CUDA')
 # The bundle carries cudart and cuBLAS (RUNPATH $ORIGIN); only the driver's
 # libcuda.so.1 comes from the system.
-depends=(glibc libgcc libgomp libstdc++ nvidia-utils)
+# CUDA 13 needs driver 580 or newer.
+depends=(glibc libgcc libgomp libstdc++ 'nvidia-utils>=580')
 makedepends=(cmake cuda git ninja patchelf python)
 # !strip: the bundle's manifest.json checksums every library. !debug: with
 # !strip, the debuginfo would stay in the libraries.

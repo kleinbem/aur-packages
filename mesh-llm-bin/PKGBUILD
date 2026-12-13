@@ -1,0 +1,44 @@
+# Maintainer: Martin Kleinberger <martin dot kleinberger at gmail dot com>
+
+pkgname=mesh-llm-bin
+pkgver=0.81.0
+pkgrel=1
+pkgdesc="Pool spare GPU capacity to run LLMs at larger scale (prebuilt)"
+arch=(x86_64)
+url="https://github.com/Mesh-LLM/mesh-llm"
+license=('Apache-2.0 OR MIT')
+# The Skippy release this mesh-llm release pins (scripts/skippy-pin.sh); mesh-llm
+# loads only runtimes of this release.
+_skippy=0.80.13
+depends=(glibc libgcc "skippy-native-runtime=$_skippy")
+optdepends=(
+  'skippy-native-runtime-vulkan: Vulkan GPU inference'
+  'skippy-native-runtime-cuda: NVIDIA CUDA GPU inference'
+  'skippy-native-runtime-rocm: AMD ROCm GPU inference'
+)
+provides=("mesh-llm=$pkgver")
+conflicts=(mesh-llm mesh-llm-cuda mesh-llm-rocm mesh-llm-vulkan)
+options=(!strip !debug)
+install=mesh-llm.install
+# The backend-neutral host. The archive also bundles a CPU runtime beside the
+# binary; the runtime comes from skippy-native-runtime instead.
+# The archive has no license file; it comes from the release tag.
+source=("LICENSE-$pkgver::https://raw.githubusercontent.com/Mesh-LLM/mesh-llm/v$pkgver/LICENSE")
+source_x86_64=("https://github.com/Mesh-LLM/mesh-llm/releases/download/v$pkgver/mesh-llm-v$pkgver-$CARCH-unknown-linux-gnu.tar.gz")
+sha256sums=('44459b86c2e96fdbfd8a6b5c33d30d4b04b5293fcb2ec96fe4dcc4e0f90b8962')
+sha256sums_x86_64=('f6fab93db43efab0c9cead1928cfd6c0c97af47b57764cfe0fa872112c525eb2')
+
+prepare() {
+  # The bundled runtime names the Skippy release this binary was built against.
+  local manifest
+  manifest=$(echo mesh-bundle/native-runtimes/*/manifest.json)
+  grep -q "\"release_version\": *\"$_skippy\"" "$manifest" || {
+    echo "mesh-llm $pkgver bundles a runtime other than Skippy $_skippy" >&2
+    return 1
+  }
+}
+
+package() {
+  install -Dm755 mesh-bundle/mesh-llm -t "$pkgdir/usr/bin"
+  install -Dm644 "LICENSE-$pkgver" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

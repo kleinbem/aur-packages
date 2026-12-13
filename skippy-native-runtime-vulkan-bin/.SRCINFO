@@ -1,0 +1,24 @@
+pkgbase = skippy-native-runtime-vulkan-bin
+	pkgdesc = Patched llama.cpp libraries that Skippy and MeshLLM load, Vulkan backend (prebuilt)
+	pkgver = 0.80.13
+	pkgrel = 1
+	url = https://github.com/Mesh-LLM/skippy
+	install = skippy-native-runtime.install
+	arch = x86_64
+	license = MIT AND (Apache-2.0 OR MIT)
+	makedepends = jq
+	depends = glibc
+	depends = libgcc
+	depends = libgomp
+	depends = libstdc++
+	depends = vulkan-icd-loader
+	provides = skippy-native-runtime-vulkan=0.80.13
+	conflicts = skippy-native-runtime-vulkan
+	conflicts = skippy-native-runtime<0.80.13
+	conflicts = skippy-native-runtime>0.80.13
+	options = !strip
+	options = !debug
+	source_x86_64 = https://github.com/Mesh-LLM/skippy/releases/download/v0.80.13/skippy-v0.80.13-linux-x86_64-vulkan.tar.gz
+	sha256sums_x86_64 = 23683cfa51dfd30f5e3d2147240bccbe7974cf84547c14176a487bab988b6bf9
+
+pkgname = skippy-native-runtime-vulkan-bin

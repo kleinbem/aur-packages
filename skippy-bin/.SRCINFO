@@ -1,0 +1,21 @@
+pkgbase = skippy-bin
+	pkgdesc = Single-model LLM server with OpenAI and Anthropic APIs, from MeshLLM (prebuilt)
+	pkgver = 0.80.13
+	pkgrel = 1
+	url = https://github.com/Mesh-LLM/skippy
+	arch = x86_64
+	license = Apache-2.0 OR MIT
+	depends = glibc
+	depends = libgcc
+	depends = skippy-native-runtime=0.80.13
+	optdepends = skippy-native-runtime-vulkan: Vulkan GPU inference
+	optdepends = skippy-native-runtime-cuda: NVIDIA CUDA GPU inference
+	optdepends = skippy-native-runtime-rocm: AMD ROCm GPU inference
+	provides = skippy=0.80.13
+	conflicts = skippy
+	options = !strip
+	options = !debug
+	source_x86_64 = https://github.com/Mesh-LLM/skippy/releases/download/v0.80.13/skippy-v0.80.13-linux-x86_64-cpu.tar.gz
+	sha256sums_x86_64 = 937b44f23da866fd15daa75e668e2fbc8c02cb8de704638d51bd37d48e22074f
+
+pkgname = skippy-bin

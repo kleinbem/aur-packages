@@ -1,0 +1,54 @@
+# Maintainer: Martin Kleinberger <martin dot kleinberger at gmail dot com>
+
+pkgname=skippy-native-runtime-rocm-bin
+pkgver=0.80.13
+pkgrel=1
+pkgdesc="Patched llama.cpp libraries that Skippy and MeshLLM load, ROCm backend (prebuilt)"
+arch=(x86_64)
+url="https://github.com/Mesh-LLM/skippy"
+license=('MIT AND (Apache-2.0 OR MIT)')
+# The bundle links Arch's ROCm (libamdhip64.so.7, libhipblas.so.3,
+# librocblas.so.5); its CPU part doesn't use OpenMP.
+depends=(glibc hip-runtime-amd hipblas libgcc libstdc++ rocblas)
+makedepends=(jq)
+provides=("skippy-native-runtime-rocm=$pkgver")
+# Skippy and MeshLLM load only runtimes of the Skippy release they were built with.
+conflicts=(skippy-native-runtime-rocm "skippy-native-runtime<$pkgver" "skippy-native-runtime>$pkgver")
+# Upstream's release bytes as published: manifest.json checksums every library.
+options=(!strip !debug)
+install=skippy-native-runtime.install
+_backend=rocm
+source_x86_64=("https://github.com/Mesh-LLM/skippy/releases/download/v$pkgver/skippy-v$pkgver-linux-$CARCH-rocm.tar.gz")
+sha256sums_x86_64=('638914782897090ef1b901ea1067a0564b37ef34b460c34014a4a20834b9269c')
+
+# The archive holds one runtime directory; its manifest names the runtime.
+_runtime_dir() {
+  local dirs=("$srcdir"/native-runtimes/*/)
+  (( ${#dirs[@]} == 1 )) || { echo "expected one runtime in the archive: ${dirs[*]}" >&2; return 1; }
+  echo "${dirs[0]%/}"
+}
+
+prepare() {
+  local dir
+  dir=$(_runtime_dir)
+  jq -e --arg ver "$pkgver" --arg kind "$_backend" \
+    '.runtime.release_version == $ver and (.runtime.backend.kind | startswith($kind))' \
+    "$dir/manifest.json" >/dev/null || {
+    echo "${dir##*/} is not a $_backend runtime of Skippy $pkgver" >&2
+    return 1
+  }
+}
+
+package() {
+  local dir id
+  dir=$(_runtime_dir)
+  # The id names the install directory: refuse a missing or path-like one.
+  id=$(jq -er '.runtime.id | select(type == "string" and test("^[A-Za-z0-9._-]+$"))' "$dir/manifest.json") || {
+    echo "${dir##*/} has no usable runtime id" >&2
+    return 1
+  }
+  # Both skippy and mesh-llm search /usr/lib/skippy/native-runtimes.
+  install -d "$pkgdir/usr/lib/skippy/native-runtimes"
+  cp -a "$dir" "$pkgdir/usr/lib/skippy/native-runtimes/$id"
+  install -Dm644 LICENSE "$dir"/licenses/* -t "$pkgdir/usr/share/licenses/$pkgname"
+}

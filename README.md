@@ -5,6 +5,17 @@ Arch Linux PKGBUILDs I maintain on the [AUR](https://aur.archlinux.org/), built 
 Each directory is one AUR package and mirrors its AUR git repo
 (`ssh://aur@aur.archlinux.org/<pkg>.git`). The AUR stays the place users install from.
 
+## mesh-llm and Skippy
+
+Two sets that install the same files and conflict with each other:
+
+- `mesh-llm`, `skippy`, `skippy-native-runtime-cuda`, `-rocm` build everything from source (the runtimes from
+  Skippy's pinned llama.cpp and patches); the CUDA runtime takes hours.
+- `*-bin` repackage upstream's release archives unchanged: `mesh-llm-bin` (the host binary), `skippy-bin`,
+  `skippy-native-runtime-bin` (CPU) and `skippy-native-runtime-{vulkan,cuda,rocm}-bin`.
+
+Runtimes go to `/usr/lib/skippy/native-runtimes`, where both binaries find them without configuration.
+
 ## Build
 
 Needs rootless podman and `just`.
