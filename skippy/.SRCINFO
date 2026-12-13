@@ -1,7 +1,7 @@
 pkgbase = skippy
 	pkgdesc = Single-model LLM server with OpenAI and Anthropic APIs, from MeshLLM
 	pkgver = 0.80.13
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/Mesh-LLM/skippy
 	arch = x86_64
 	license = Apache-2.0 OR MIT
@@ -54,6 +54,7 @@ pkgname = skippy-native-runtime-vulkan
 	depends = libgomp
 	depends = libstdc++
 	depends = vulkan-icd-loader
+	depends = vulkan-tools
 	conflicts = skippy-native-runtime<0.80.13
 	conflicts = skippy-native-runtime>0.80.13
 	options = !strip
