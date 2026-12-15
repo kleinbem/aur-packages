@@ -39,7 +39,8 @@ done
 [[ $booted ]] || { echo "systemd did not boot within 60 s" >&2; exit 1; }
 x "pacman -Syu --noconfirm --needed curl >/dev/null && pacman -U --noconfirm ${pkgs[*]} >/dev/null"
 x "systemd-analyze verify /usr/lib/systemd/system/$pkg.service"
-x "systemctl start $pkg"
+x "systemctl start $pkg" ||
+  { x "journalctl -u $pkg --no-pager -o cat | tail -40"; exit 1; }
 for port in "$@"; do
   # Any HTTP answer counts: the API has no page at /.
   x "curl -s --max-time 10 --retry 30 --retry-connrefused --retry-delay 1 --retry-max-time 90 -o /dev/null http://127.0.0.1:$port/" ||
