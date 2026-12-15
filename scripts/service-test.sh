@@ -32,7 +32,8 @@ x "pacman -Sy --noconfirm --needed curl >/dev/null && pacman -U --noconfirm ${pk
 x "systemd-analyze verify /usr/lib/systemd/system/$pkg.service"
 x "systemctl start $pkg"
 for port in "$@"; do
-  x "curl -sf --retry 30 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:$port/" ||
+  # Any HTTP answer counts: the API has no page at /.
+  x "curl -s --retry 30 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:$port/" ||
     { x "journalctl -u $pkg --no-pager -o cat | tail -40"; echo "$pkg.service: no answer on port $port" >&2; exit 1; }
 done
 # Up and not restarted since the start.
