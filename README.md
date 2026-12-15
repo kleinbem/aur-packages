@@ -15,6 +15,8 @@ Two sets that install the same files and conflict with each other:
   `skippy-native-runtime-bin` (CPU) and `skippy-native-runtime-{vulkan,cuda,rocm}-bin`.
 
 Runtimes go to `/usr/lib/skippy/native-runtimes`, where both binaries find them without configuration.
+`mesh-llm` ships a sandboxed system service (`systemctl enable --now mesh-llm`, options in `/etc/conf.d/mesh-llm`);
+`just service-test mesh-llm 9337 3131` starts it from the built packages in a booted Arch container.
 
 ## Build
 
