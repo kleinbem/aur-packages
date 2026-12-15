@@ -41,3 +41,8 @@ srcinfo pkg:
         -v "$PWD/{{pkg}}":/src:Z \
         -v "$PWD/scripts":/scripts:ro,Z \
         {{image}} bash /scripts/srcinfo.sh
+
+# Start <pkg>.service from the built packages in a booted Arch container and
+# check that it answers on each port.
+service-test pkg +ports:
+    scripts/service-test.sh {{pkg}} {{ports}}

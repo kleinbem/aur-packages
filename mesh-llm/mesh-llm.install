@@ -6,7 +6,10 @@ _note() {
   cat <<'EOF'
 ==> The native runtimes come from the skippy-native-runtime* packages, so finish
     the setup without downloading one:
-      mesh-llm setup --skip-runtime            (add --service for the background service)
+      mesh-llm setup --skip-runtime            (add --service for a service of your user)
+==> As a system service, with its data in /var/lib/mesh-llm and its options in
+    /etc/conf.d/mesh-llm:
+      systemctl enable --now mesh-llm
 ==> Update mesh-llm with pacman, not 'mesh-llm update' or the install script.
     MESH_LLM_NO_UPDATE_CHECK=1 silences mesh-llm's new-version notice.
 EOF

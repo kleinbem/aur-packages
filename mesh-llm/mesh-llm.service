@@ -1,0 +1,49 @@
+[Unit]
+Description=MeshLLM node
+Documentation=https://github.com/Mesh-LLM/mesh-llm
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+# --log-format json: one event per journal line, instead of redrawn status panels.
+ExecStart=/usr/bin/mesh-llm serve --log-format json $MESH_LLM_ARGS
+# MeshLLM keeps its identity, configuration and model cache in HOME.
+Environment=HOME=/var/lib/mesh-llm
+# The runtimes come from the skippy-native-runtime* packages.
+Environment=MESH_LLM_NO_RUNTIME_DOWNLOAD=1
+EnvironmentFile=-/etc/conf.d/mesh-llm
+DynamicUser=yes
+StateDirectory=mesh-llm
+WorkingDirectory=/var/lib/mesh-llm
+# GPU device nodes belong to these groups.
+SupplementaryGroups=render video
+Restart=on-failure
+RestartSec=5
+
+# Inference needs the GPU device nodes, so PrivateDevices stays off.
+# MeshLLM sizes models by /proc/meminfo, so ProcSubset stays unset.
+CapabilityBoundingSet=
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

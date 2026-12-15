@@ -99,6 +99,10 @@ jobs:
         env:
           PKG: ${{ matrix.pkg }}
         run: just build "$PKG"
+      # The unit's sandboxing can break with a new release; start it for real.
+      - name: Service starts
+        if: matrix.pkg == 'mesh-llm'
+        run: just service-test mesh-llm 9337 3131
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.pkg }}

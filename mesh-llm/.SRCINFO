@@ -1,7 +1,7 @@
 pkgbase = mesh-llm
 	pkgdesc = Pool spare GPU capacity to run LLMs at larger scale
 	pkgver = 0.81.0
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/Mesh-LLM/mesh-llm
 	install = mesh-llm.install
 	arch = x86_64
@@ -24,7 +24,12 @@ pkgbase = mesh-llm
 	conflicts = mesh-llm-vulkan
 	options = !lto
 	options = !debug
+	backup = etc/conf.d/mesh-llm
 	source = mesh-llm-0.81.0.tar.gz::https://github.com/Mesh-LLM/mesh-llm/archive/refs/tags/v0.81.0.tar.gz
+	source = mesh-llm.service
+	source = mesh-llm.conf
 	sha256sums = 9e6e0b1760b7f205ade59a0010a33c8a9ae3d9b5cebb2d017e52c3ca0856acac
+	sha256sums = b64743402ec4a84b7c956a7919464c8122131480749ca77a63f75833411190b4
+	sha256sums = 811c51c67a6f820f1b9ff4e9b4c32915e5822c373da648442e6c46018d8d78fc
 
 pkgname = mesh-llm
