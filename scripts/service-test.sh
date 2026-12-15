@@ -20,7 +20,7 @@ done
 (( ${#pkgs[@]} )) || { echo "no packages in out/$pkg: run just build $pkg" >&2; exit 1; }
 
 podman rm -f "$name" >/dev/null 2>&1 || true
-trap 'podman rm -f "$name" >/dev/null' EXIT
+trap 'podman rm -f "$name" >/dev/null 2>&1 || true' EXIT
 # --privileged: the unit's sandboxing sets up mount namespaces.
 podman run -d --name "$name" --systemd=always --privileged \
   -v "$PWD/out":/out:ro,z "$image" /sbin/init >/dev/null
