@@ -43,6 +43,10 @@ sha256sums=('9e6e0b1760b7f205ade59a0010a33c8a9ae3d9b5cebb2d017e52c3ca0856acac'
             'b64743402ec4a84b7c956a7919464c8122131480749ca77a63f75833411190b4'
             '811c51c67a6f820f1b9ff4e9b4c32915e5822c373da648442e6c46018d8d78fc')
 
+# Upstream's defaults after 0.81.0 also have onnx-task-runtime, whose build
+# downloads a prebuilt ONNX Runtime; without it ONNX tasks go to peers.
+_features=(--no-default-features --features web-ui,dynamic-native-runtime)
+
 _cargo_env() {
   export RUSTUP_TOOLCHAIN=stable
   export CARGO_TARGET_DIR=target
@@ -67,20 +71,22 @@ prepare() {
   }
   _cargo_env
   cargo fetch --locked --target "$(rustc --print host-tuple)"
-  pnpm --dir mesh/crates/mesh-llm-ui install --frozen-lockfile
+  # onnxruntime-node's install script would also download CUDA libraries.
+  ONNXRUNTIME_NODE_INSTALL_CUDA=skip \
+    pnpm --dir mesh/crates/mesh-llm-ui install --frozen-lockfile
 }
 
 build() {
   cd "$pkgname-$pkgver"
   _cargo_env
   pnpm --dir mesh/crates/mesh-llm-ui build
-  cargo build --frozen --release --package mesh-llm --bin mesh-llm
+  cargo build --frozen --release --package mesh-llm --bin mesh-llm "${_features[@]}"
 }
 
 check() {
   cd "$pkgname-$pkgver"
   _cargo_env
-  cargo test --frozen --package mesh-llm
+  cargo test --frozen --package mesh-llm "${_features[@]}"
   target/release/mesh-llm --version | grep -F "$pkgver"
   # mesh-llm lists the packaged CPU runtime from the skippy pkgbase; no GPU needed.
   local dir listed
