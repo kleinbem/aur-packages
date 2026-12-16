@@ -45,7 +45,7 @@ sha256sums=('9e6e0b1760b7f205ade59a0010a33c8a9ae3d9b5cebb2d017e52c3ca0856acac'
 
 # Upstream's defaults after 0.81.0 also have onnx-task-runtime, whose build
 # downloads a prebuilt ONNX Runtime; without it ONNX tasks go to peers.
-_features=(--no-default-features --features web-ui,dynamic-native-runtime)
+_features=(--no-default-features --features 'web-ui,dynamic-native-runtime')
 
 _cargo_env() {
   export RUSTUP_TOOLCHAIN=stable
