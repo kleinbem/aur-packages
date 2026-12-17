@@ -35,6 +35,11 @@ build pkg:
         -v aur-packages-cache:/cache \
         {{image}} bash /scripts/build.sh
 
+# Build <pkg> as an Arch package maintainer does: `pkgctl build` in a clean
+# devtools chroot (needs root podman, through sudo).
+chroot pkg:
+    scripts/chroot.sh {{pkg}}
+
 # Regenerate .SRCINFO for <pkg>.
 srcinfo pkg:
     test -f {{pkg}}/PKGBUILD

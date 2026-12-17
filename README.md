@@ -24,6 +24,7 @@ Needs rootless podman and `just`.
 
 ```sh
 just build <pkg>    # clean build in a throwaway archlinux:base-devel container, then namcap
+just chroot <pkg>   # as an Arch package maintainer builds: pkgctl in a clean devtools chroot (root podman)
 just srcinfo <pkg>  # regenerate .SRCINFO after editing a PKGBUILD
 ```
 
@@ -32,6 +33,8 @@ Packages land in `out/<pkg>/`. When `<pkg>` depends on a package from another di
 package directory a push or PR changes (or `gh workflow run build -f pkg=<pkg>`), checks that
 `.SRCINFO` is current and uploads the packages as an artifact. Each build starts from a fresh container, so a missing
 `makedepends` fails here instead of on a user's machine.
+
+Every Wednesday, `.github/workflows/chroot.yml` builds all packages with `just chroot`.
 
 For running and testing the result, use an Arch distrobox (`os dx::create-arch` in
 [nix-config](https://github.com/kleinbem/nix-config)).
