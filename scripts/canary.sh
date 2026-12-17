@@ -4,6 +4,8 @@
 # at the commit that mesh-llm pins. Edits this checkout in place, so run it in
 # CI or a throwaway workspace, then `just srcinfo` both and `just build mesh-llm`.
 set -euo pipefail
+# Also stop on failures inside $(...), such as a tar that fails in repack.
+shopt -s inherit_errexit
 cd "$(dirname "$0")/.."
 rev=${1:-main}
 work=$(mktemp -d)
