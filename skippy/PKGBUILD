@@ -26,6 +26,7 @@ makedepends=(
   spirv-headers
   vulkan-headers
   vulkan-icd-loader
+  vulkan-tools # namcap: a split package's depends must be makedepends too
 )
 checkdepends=(jq)
 # !debug: the release profile (thin LTO, one codegen unit) plus debuginfo

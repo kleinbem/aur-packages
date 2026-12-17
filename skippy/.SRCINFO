@@ -18,6 +18,7 @@ pkgbase = skippy
 	makedepends = spirv-headers
 	makedepends = vulkan-headers
 	makedepends = vulkan-icd-loader
+	makedepends = vulkan-tools
 	options = !lto
 	options = !debug
 	source = skippy-0.80.13.tar.gz::https://github.com/Mesh-LLM/skippy/archive/refs/tags/v0.80.13.tar.gz

@@ -35,8 +35,20 @@ mkdir -p /cache/cargo /cache/pnpm /cache/sources /build
 cp -r /src/. /build/
 chown -R builder /build /cache
 
+# namcap exits 0 either way: an error (" E: ") fails the build, warnings are
+# listed. The -bin packages carry upstream's binaries and their warnings.
+namcap_errors=0
+namcap_check() {
+    local out
+    out=$(namcap "$1")
+    [[ -z $out ]] && return
+    echo "$out" | tee -a /out/namcap.txt
+    if grep -q ' E: ' <<<"$out"; then namcap_errors=1; fi
+}
+: >/out/namcap.txt
+
 echo '==> namcap PKGBUILD'
-namcap /build/PKGBUILD || true
+namcap_check /build/PKGBUILD
 
 su builder -c '
     export CARGO_HOME=/cache/cargo
@@ -48,7 +60,11 @@ su builder -c '
 
 echo '==> namcap packages'
 for p in /build/pkgs/*.pkg.tar.*; do
-    namcap "$p" || true
+    namcap_check "$p"
     cp "$p" /out/
 done
+if (( namcap_errors )); then
+    echo '==> namcap reported errors (E:), see above' >&2
+    exit 1
+fi
 echo "==> done: $(ls /out)"

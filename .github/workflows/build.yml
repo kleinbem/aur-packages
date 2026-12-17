@@ -3,12 +3,15 @@ name: build
 # Builds every package whose directory changed (or the one asked for) with the
 # same `just build` as on the workstation: a fresh archlinux:base-devel
 # container, makepkg as an unprivileged user, then namcap. Also checks that
-# .SRCINFO matches the PKGBUILD.
+# .SRCINFO matches the PKGBUILD. Every Monday it builds all packages, since Arch
+# moves on when they don't, and keeps one issue open while that fails.
 
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 4 * * 1'
   workflow_dispatch:
     inputs:
       pkg:
@@ -45,7 +48,7 @@ jobs:
           all=$(git ls-files '*/PKGBUILD' | xargs -r -n1 dirname)
           if [ "$EVENT" = workflow_dispatch ]; then
             dirs="$PKG"
-          elif [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ]; then
+          elif [ "$EVENT" = schedule ] || [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ]; then
             dirs=$all
           # A force-push can leave BASE outside the history: build everything.
           elif ! changed=$(git diff --name-only "$BASE" HEAD); then
@@ -99,6 +102,23 @@ jobs:
         env:
           PKG: ${{ matrix.pkg }}
         run: just build "$PKG"
+      - name: namcap findings
+        if: always()
+        env:
+          PKG: ${{ matrix.pkg }}
+        run: |
+          f="out/$PKG/namcap.txt"
+          [ -f "$f" ] || exit 0
+          {
+            echo "### namcap: $PKG"
+            echo "$(grep -c ' E: ' "$f" || true) errors, $(grep -c ' W: ' "$f" || true) warnings"
+            echo '<details><summary>findings</summary>'
+            echo
+            echo '```'
+            cat "$f"
+            echo '```'
+            echo '</details>'
+          } >> "$GITHUB_STEP_SUMMARY"
       # The unit's sandboxing can break with a new release; start it for real.
       - name: Service starts
         if: matrix.pkg == 'mesh-llm'
@@ -108,3 +128,32 @@ jobs:
           name: ${{ matrix.pkg }}
           path: out/${{ matrix.pkg }}/
           if-no-files-found: error
+
+  report:
+    needs: [packages, build]
+    if: ${{ !cancelled() && github.event_name == 'schedule' }}
+    # A re-run of an older week could otherwise open a second issue.
+    concurrency:
+      group: weekly-rebuild-report
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.packages.result == 'success' && needs.build.result || 'package list failed' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ISSUE_TITLE: "Weekly rebuild fails"
+        run: |
+          set -euo pipefail
+          issue="$(gh issue list --state open --search "in:title \"$ISSUE_TITLE\"" --limit 100 --json number,title \
+            --jq "map(select(.title == \"$ISSUE_TITLE\"))[0].number // empty")"
+          if [[ $RESULT == success ]]; then
+            if [[ -n $issue ]]; then gh issue close "$issue" --comment "Green again: $RUN_URL"; fi
+          elif [[ -n $issue ]]; then
+            gh issue comment "$issue" --body "Still failing ($RESULT): $RUN_URL"
+          else
+            gh issue create --title "$ISSUE_TITLE" --body "The weekly build of every package failed ($RESULT): $RUN_URL"
+          fi
