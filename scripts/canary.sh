@@ -22,8 +22,8 @@ unpack() { # <owner/repo> <commit> <dir>
   mkdir -p "$3"
   curl -fsSL --retry 3 "https://github.com/$1/archive/$2.tar.gz" | tar -xz -C "$3" --strip-components=1
 }
-version_of() { # <Cargo.toml>: the workspace version
-  python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["workspace"]["package"]["version"])' "$1"
+version_of() { # <Cargo.toml>: the workspace version, as a pkgver (no "-")
+  python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["workspace"]["package"]["version"].replace("-", "_"))' "$1"
 }
 
 mesh=$(commit_of https://github.com/Mesh-LLM/mesh-llm "$rev")

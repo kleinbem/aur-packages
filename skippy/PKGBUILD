@@ -137,7 +137,7 @@ _install_runtime() {
 }
 
 package_skippy() {
-  depends=(glibc libgcc "skippy-native-runtime=$pkgver")
+  depends=(glibc libgcc libstdc++ "skippy-native-runtime=$pkgver")
   optdepends=(
     'skippy-native-runtime-vulkan: Vulkan GPU inference'
     'skippy-native-runtime-cuda: NVIDIA CUDA GPU inference'
