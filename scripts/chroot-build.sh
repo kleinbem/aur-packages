@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs in the container scripts/chroot.sh starts: builds /src with
-# `pkgctl build` and copies the packages to /out. LOCAL_DEPS_FILES lists this
-# repo's packages (under /deps) to install into the chroot first.
+# `pkgctl build` and copies the packages and namcap logs to /out. The
+# arguments are this repo's packages (under /deps) to install into the chroot
+# first.
 set -euo pipefail
 
 pacman -Syu --noconfirm --needed devtools namcap >/dev/null
@@ -14,19 +15,24 @@ grep -q -- '--slice=' /usr/bin/arch-nspawn
 sed -i 's/^\t--slice=.*/\t--keep-unit/' /usr/bin/arch-nspawn
 
 useradd -m builder
-echo 'builder ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/builder
+install -m 0440 /dev/stdin /etc/sudoers.d/builder <<<'builder ALL=(ALL) NOPASSWD: ALL'
 mkdir -p /build
 cp -r /src/. /build/
 chown -R builder /build
 
 installs=()
-for f in ${LOCAL_DEPS_FILES:-}; do installs+=(-I "$f"); done
+for f in "$@"; do installs+=(-I "$f"); done
 
 # pkgctl builds a package that isn't in an Arch repo against extra.
-su builder -c "cd /build && pkgctl build ${installs[*]}"
+cd /build
+sudo -H -u builder pkgctl build "${installs[@]}"
 
-for p in /build/*.pkg.tar.*; do
-    [[ $p == *.sig ]] && continue
-    cp "$p" /out/
+shopt -s nullglob
+pkgs=(/build/*.pkg.tar.zst)
+logs=(/build/*-namcap.log)
+((${#pkgs[@]})) || { echo "==> no packages in /build" >&2; exit 1; }
+cp "${pkgs[@]}" "${logs[@]}" /out/
+for log in "${logs[@]}"; do
+  echo "==> ${log##*/}"
+  cat "$log"
 done
-echo "==> done: $(ls /out)"

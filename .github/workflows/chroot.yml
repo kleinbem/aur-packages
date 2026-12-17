@@ -1,9 +1,9 @@
 name: chroot
 
 # Builds every package the way an Arch package maintainer does: `pkgctl build`
-# in a clean devtools chroot with Arch's makepkg.conf, then namcap and an
-# install test. `build.yml` uses plain makepkg in a container; this catches
-# what only the official tooling sees. Every Wednesday, and once on a PR that
+# in a clean devtools chroot with Arch's makepkg.conf; pkgctl then runs namcap
+# and installs the package. `build.yml` uses plain makepkg in a container;
+# this catches what only the official tooling sees. Every Wednesday, and once on a PR that
 # changes it; one issue stays open while the weekly run fails.
 
 on:
@@ -11,6 +11,7 @@ on:
     paths:
       - scripts/chroot.sh
       - scripts/chroot-build.sh
+      - scripts/local-deps.sh
       - .github/workflows/chroot.yml
   schedule:
     - cron: '23 4 * * 3'
@@ -62,7 +63,11 @@ jobs:
 
   report:
     needs: [packages, build]
-    if: always() && github.event_name == 'schedule' && needs.build.result != 'cancelled'
+    if: ${{ !cancelled() && github.event_name == 'schedule' }}
+    # A re-run of an older week could otherwise open a second issue.
+    concurrency:
+      group: chroot-report
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       issues: write
