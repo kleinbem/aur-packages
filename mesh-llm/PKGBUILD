@@ -51,6 +51,9 @@ _cargo_env() {
   export RUSTUP_TOOLCHAIN=stable
   export CARGO_TARGET_DIR=target
   export PROTOC=/usr/bin/protoc
+  # Read at build time by releases after 0.81.0: the new-version notice shows
+  # it, and `mesh-llm update` refuses instead of replacing /usr/bin/mesh-llm.
+  export MESH_LLM_UPDATE_HINT="Update mesh-llm with pacman."
   # Upstream's cargo config builds through sccache and its own linker drivers;
   # these override it with plain rustc and cc.
   # no-link: upstream keeps both in its config on purpose.
