@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 pkg=${1:?usage: service-test.sh <pkg> <port>...}
 shift
-image=docker.io/library/archlinux:base-devel
+image=ghcr.io/archlinux/archlinux:base-devel
 name=aur-service-test-$pkg
 
 deps=$(scripts/local-deps.sh "$pkg")

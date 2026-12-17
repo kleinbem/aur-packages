@@ -1,4 +1,5 @@
-image := "docker.io/library/archlinux:base-devel"
+# Arch publishes the same image here as on Docker Hub, without its pull limit.
+image := "ghcr.io/archlinux/archlinux:base-devel"
 
 # List recipes.
 default:
