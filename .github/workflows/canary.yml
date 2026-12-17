@@ -1,0 +1,90 @@
+name: canary
+
+# Every night, mesh-llm and skippy built from upstream instead of their
+# releases: mesh-llm at main and Skippy at the commit main pins, with the
+# service test. A packaging break upstream (a new default feature, a moved pin,
+# a changed build script) shows up the day it merges rather than at the next
+# release. One issue stays open while it fails.
+
+on:
+  # A change to the canary itself runs it once.
+  pull_request:
+    paths:
+      - scripts/canary.sh
+      - .github/workflows/canary.yml
+  schedule:
+    - cron: '41 2 * * *'
+  workflow_dispatch:
+    inputs:
+      rev:
+        description: mesh-llm branch or full commit (default main)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: canary-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    outputs:
+      mesh: ${{ steps.canary.outputs.mesh }}
+      skippy: ${{ steps.canary.outputs.skippy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Install just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: 1.59.0
+      - name: Point the PKGBUILDs at upstream
+        id: canary
+        env:
+          REV: ${{ inputs.rev }}
+        run: scripts/canary.sh "${REV:-main}"
+      - name: Regenerate .SRCINFO
+        run: |
+          just srcinfo skippy
+          just srcinfo mesh-llm
+      - name: Build skippy and mesh-llm
+        run: just build mesh-llm
+      - name: Service starts
+        run: just service-test mesh-llm 9337 3131
+
+  report:
+    needs: build
+    if: always() && github.event_name == 'schedule' && needs.build.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.build.result }}
+          MESH: ${{ needs.build.outputs.mesh }}
+          SKIPPY: ${{ needs.build.outputs.skippy }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ISSUE_TITLE: "Canary: mesh-llm and skippy fail against upstream main"
+        run: |
+          set -euo pipefail
+          issue="$(gh issue list --state open --search "in:title \"$ISSUE_TITLE\"" --limit 100 --json number,title \
+            --jq "map(select(.title == \"$ISSUE_TITLE\"))[0].number // empty")"
+          at="mesh-llm \`${MESH:0:9}\`, Skippy \`${SKIPPY:0:9}\`"
+          if [[ $RESULT == success ]]; then
+            if [[ -n $issue ]]; then gh issue close "$issue" --comment "Green again at $at: $RUN_URL"; fi
+          elif [[ -n $issue ]]; then
+            gh issue comment "$issue" --body "Still failing at $at ($RESULT): $RUN_URL"
+          else
+            gh issue create --title "$ISSUE_TITLE" --body "Building from upstream fails at $at ($RESULT): $RUN_URL"
+          fi
