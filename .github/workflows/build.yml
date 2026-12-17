@@ -131,7 +131,11 @@ jobs:
 
   report:
     needs: [packages, build]
-    if: always() && github.event_name == 'schedule' && needs.build.result != 'cancelled'
+    if: ${{ !cancelled() && github.event_name == 'schedule' }}
+    # A re-run of an older week could otherwise open a second issue.
+    concurrency:
+      group: weekly-rebuild-report
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       issues: write
