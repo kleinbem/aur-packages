@@ -11,6 +11,7 @@ systemd-machine-id-setup
 # devtools runs each build in a systemd slice, which needs systemd as PID 1.
 # In this container nspawn keeps the container's own unit instead; the chroot,
 # its packages and makepkg.conf stay devtools' own.
+# no-link: devtools expects a systemd host; a container is our setup, not a bug.
 grep -q -- '--slice=' /usr/bin/arch-nspawn
 sed -i 's/^\t--slice=.*/\t--keep-unit/' /usr/bin/arch-nspawn
 
