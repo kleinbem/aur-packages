@@ -27,7 +27,8 @@ version_of() { # <Cargo.toml>: the workspace version
 mesh=$(commit_of https://github.com/Mesh-LLM/mesh-llm "$rev")
 unpack Mesh-LLM/mesh-llm "$mesh" "$work/mesh"
 mesh_ver=$(version_of "$work/mesh/Cargo.toml")
-read -r _ skippy skippy_pin_ver < <(bash "$work/mesh/scripts/skippy-pin.sh")
+pin=$(bash "$work/mesh/scripts/skippy-pin.sh")
+read -r _ skippy skippy_pin_ver <<<"$pin"
 
 unpack Mesh-LLM/skippy "$skippy" "$work/skippy"
 skippy_ver=$(version_of "$work/skippy/Cargo.toml")
