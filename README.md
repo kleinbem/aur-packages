@@ -36,6 +36,10 @@ package directory a push or PR changes (or `gh workflow run build -f pkg=<pkg>`)
 
 Every Wednesday, `.github/workflows/chroot.yml` builds all packages with `just chroot`.
 
+Every night, `.github/workflows/canary.yml` builds `mesh-llm` and `skippy` from upstream's `main` and the Skippy commit
+it pins instead of their releases (`scripts/canary.sh` rewrites the two PKGBUILDs), so an upstream change that breaks
+the packaging shows up before the next release. Every Monday, `build.yml` builds all packages.
+
 For running and testing the result, use an Arch distrobox (`os dx::create-arch` in
 [nix-config](https://github.com/kleinbem/nix-config)).
 

@@ -4,3 +4,5 @@ out/
 */pkg/
 *.pkg.tar.*
 *.log
+# Sources makepkg downloads, or scripts/canary.sh puts, next to a PKGBUILD
+*/*.tar.gz

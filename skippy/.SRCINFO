@@ -31,6 +31,7 @@ pkgbase = skippy
 pkgname = skippy
 	depends = glibc
 	depends = libgcc
+	depends = libstdc++
 	depends = skippy-native-runtime=0.80.13
 	optdepends = skippy-native-runtime-vulkan: Vulkan GPU inference
 	optdepends = skippy-native-runtime-cuda: NVIDIA CUDA GPU inference
