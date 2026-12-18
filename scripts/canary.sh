@@ -19,8 +19,10 @@ commit_of() { # <url> <rev>
   echo "$c"
 }
 unpack() { # <owner/repo> <commit> <dir>
+  # A file, not a pipe: a retry after a partial transfer would corrupt the stream.
+  curl -fsSL --retry 3 -o "$work/$2.tar.gz" "https://github.com/$1/archive/$2.tar.gz"
   mkdir -p "$3"
-  curl -fsSL --retry 3 "https://github.com/$1/archive/$2.tar.gz" | tar -xz -C "$3" --strip-components=1
+  tar -xzf "$work/$2.tar.gz" -C "$3" --strip-components=1
 }
 version_of() { # <Cargo.toml>: the workspace version, as a pkgver (no "-")
   python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["workspace"]["package"]["version"].replace("-", "_"))' "$1"
@@ -31,6 +33,7 @@ unpack Mesh-LLM/mesh-llm "$mesh" "$work/mesh"
 mesh_ver=$(version_of "$work/mesh/Cargo.toml")
 pin=$(bash "$work/mesh/scripts/skippy-pin.sh")
 read -r _ skippy skippy_pin_ver <<<"$pin"
+skippy_pin_ver=${skippy_pin_ver//-/_}
 
 unpack Mesh-LLM/skippy "$skippy" "$work/skippy"
 skippy_ver=$(version_of "$work/skippy/Cargo.toml")
@@ -58,7 +61,7 @@ def edit(path, subs, sums):
     p = pathlib.Path(path)
     s = p.read_text()
     for pattern, repl in subs:
-        s, n = re.subn(pattern, repl, s, flags=re.M)
+        s, n = re.subn(pattern, lambda _: repl, s, flags=re.M)
         if n != 1:
             sys.exit(f"{path}: expected one match for {pattern!r}, found {n}")
     m = re.search(r"^sha256sums=\((.*?)\)", s, flags=re.M | re.S)
@@ -76,7 +79,8 @@ edit("mesh-llm/PKGBUILD",
 # The git sources move to the pinned commits; their checksums would change with them.
 edit("skippy/PKGBUILD",
      [(r"^pkgver=.*$", f"pkgver={skippy_ver}"),
-      (r"#tag=\$_llamacpp\"", f"#commit={llama}\""),
+      (r"^_llamacpp=.*$", f"_llamacpp={llama}"),
+      (r"#(?:tag|commit)=\$_llamacpp\"", "#commit=$_llamacpp\""),
       (r"^_whisper=.*$", f"_whisper={whisper}")],
      {0: skippy_sum, 1: "SKIP", 2: "SKIP"})
 PY

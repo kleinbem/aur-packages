@@ -109,7 +109,7 @@ check() {
   cd "$pkgbase-$pkgver"
   _cargo_env
   cargo test --frozen --package skippy-cli --features dynamic-native-runtime
-  target/release/skippy --version | grep -F "$pkgver"
+  target/release/skippy --version | grep -F "${pkgver//_/-}"
   # skippy lists every runtime built here; no GPU needed.
   local dir listed
   listed=$(HOME="$srcdir/check-home" SKIPPY_NATIVE_RUNTIME_CACHE_DIR="$srcdir/check-cache" \
