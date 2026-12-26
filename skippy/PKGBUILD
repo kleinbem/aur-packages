@@ -17,6 +17,7 @@ makedepends=(
   cmake
   gcc-libs
   git
+  libgomp # namcap: a split package's depends must be makedepends too
   ninja
   patchelf
   protobuf
