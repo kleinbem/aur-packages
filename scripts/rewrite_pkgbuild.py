@@ -5,9 +5,10 @@ from __future__ import annotations
 
 import os
 import pathlib
-import tempfile
 import re
+import stat
 import sys
+import tempfile
 from collections.abc import Mapping, Sequence
 
 
@@ -47,10 +48,12 @@ def edit_pkgbuild(
     """Read, rewrite, and atomically replace a PKGBUILD file."""
     original = path.read_text(encoding="utf-8")
     rewritten = rewrite_pkgbuild_text(original, subs, sums, label=str(path))
+    mode = stat.S_IMODE(path.stat().st_mode)
     fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     tmp_path = pathlib.Path(tmp_name)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            os.fchmod(fh.fileno(), mode)
             fh.write(rewritten)
         os.replace(tmp_path, path)
     finally:
