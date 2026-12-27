@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import os
 import pathlib
+import tempfile
 import re
 import sys
 from collections.abc import Mapping, Sequence
@@ -45,7 +47,14 @@ def edit_pkgbuild(
     """Read, rewrite, and atomically replace a PKGBUILD file."""
     original = path.read_text(encoding="utf-8")
     rewritten = rewrite_pkgbuild_text(original, subs, sums, label=str(path))
-    path.write_text(rewritten, encoding="utf-8")
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    tmp_path = pathlib.Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(rewritten)
+        os.replace(tmp_path, path)
+    finally:
+        tmp_path.unlink(missing_ok=True)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
