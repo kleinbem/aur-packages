@@ -9,7 +9,14 @@ shopt -s inherit_errexit
 cd "$(dirname "$0")/.."
 rev=${1:-main}
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+cleanup() {
+  if [ -n "${work:-}" ]; then
+    rm -rf -- "$work" || true
+  fi
+}
+trap cleanup EXIT
+trap 'trap "" INT TERM; cleanup; trap - INT; kill -INT $$' INT
+trap 'trap "" INT TERM; cleanup; trap - TERM; kill -TERM $$' TERM
 
 commit_of() { # <url> <rev>
   if [[ $2 =~ ^[0-9a-f]{40}$ ]]; then echo "$2"; return; fi
@@ -53,37 +60,8 @@ repack() { # <name> <version> <unpacked dir> <package dir>: prints the sha256
 mesh_sum=$(repack mesh-llm "$mesh_ver" "$work/mesh" mesh-llm)
 skippy_sum=$(repack skippy "$skippy_ver" "$work/skippy" skippy)
 
-python3 - "$mesh_ver" "$mesh_sum" "$skippy_ver" "$skippy_sum" "$llama" "$whisper" <<'PY'
-import pathlib, re, sys
-mesh_ver, mesh_sum, skippy_ver, skippy_sum, llama, whisper = sys.argv[1:]
-
-def edit(path, subs, sums):
-    p = pathlib.Path(path)
-    s = p.read_text()
-    for pattern, repl in subs:
-        s, n = re.subn(pattern, lambda _: repl, s, flags=re.M)
-        if n != 1:
-            sys.exit(f"{path}: expected one match for {pattern!r}, found {n}")
-    m = re.search(r"^sha256sums=\((.*?)\)", s, flags=re.M | re.S)
-    if not m:
-        sys.exit(f"{path}: no sha256sums")
-    entries = re.findall(r"'([^']*)'", m.group(1))
-    for i, value in sums.items():
-        entries[i] = value
-    block = "sha256sums=(" + "\n            ".join(f"'{e}'" for e in entries) + ")"
-    p.write_text(s[: m.start()] + block + s[m.end():])
-
-edit("mesh-llm/PKGBUILD",
-     [(r"^pkgver=.*$", f"pkgver={mesh_ver}"), (r"^_skippy=.*$", f"_skippy={skippy_ver}")],
-     {0: mesh_sum})
-# The git sources move to the pinned commits; their checksums would change with them.
-edit("skippy/PKGBUILD",
-     [(r"^pkgver=.*$", f"pkgver={skippy_ver}"),
-      (r"^_llamacpp=.*$", f"_llamacpp={llama}"),
-      (r"#(?:tag|commit)=\$_llamacpp\"", "#commit=$_llamacpp\""),
-      (r"^_whisper=.*$", f"_whisper={whisper}")],
-     {0: skippy_sum, 1: "SKIP", 2: "SKIP"})
-PY
+python3 scripts/rewrite_pkgbuild.py \
+  "$mesh_ver" "$mesh_sum" "$skippy_ver" "$skippy_sum" "$llama" "$whisper"
 
 summary="mesh-llm $mesh_ver at Mesh-LLM/mesh-llm@$mesh, Skippy $skippy_ver at Mesh-LLM/skippy@$skippy"
 echo "$summary"
