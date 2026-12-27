@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import pathlib
+import stat
 import sys
 import tempfile
 import unittest
@@ -12,7 +13,7 @@ _SCRIPTS = pathlib.Path(__file__).resolve().parent.parent / "scripts"
 if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
-from rewrite_pkgbuild import main, rewrite_pkgbuild_text  # noqa: E402  # sys.path adjusted for sibling scripts/
+from rewrite_pkgbuild import edit_pkgbuild, main, rewrite_pkgbuild_text  # noqa: E402  # sys.path adjusted for sibling scripts/
 
 
 class RewritePkgbuildTests(unittest.TestCase):
@@ -80,6 +81,14 @@ class RewritePkgbuildTests(unittest.TestCase):
             skippy_text = (root / "skippy" / "PKGBUILD").read_text(encoding="utf-8")
             self.assertIn("_llamacpp=lrev", skippy_text)
             self.assertIn('#commit=$_llamacpp"', skippy_text)
+
+    def test_edit_pkgbuild_preserves_mode(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            pkg = pathlib.Path(td) / "PKGBUILD"
+            pkg.write_text("pkgver=0.1\nsha256sums=('old')\n", encoding="utf-8")
+            os.chmod(pkg, 0o644)
+            edit_pkgbuild(pkg, [(r"^pkgver=.*$", "pkgver=0.2")], {0: "new"})
+            self.assertEqual(stat.S_IMODE(pkg.stat().st_mode), 0o644)
 
 
 if __name__ == "__main__":
